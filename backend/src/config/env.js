@@ -15,4 +15,11 @@ export const env = {
   geminiModel: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
   geminiFallbackModel: process.env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash-lite",
   enableSearch: process.env.ENABLE_SEARCH !== "false",
+  smtpHost: process.env.SMTP_HOST || "",
+  smtpPort: Number(process.env.SMTP_PORT) || 587,
+  smtpSecure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === "true" : Number(process.env.SMTP_PORT) === 465,
+  smtpService: process.env.SMTP_SERVICE || "",
+  smtpUser: process.env.SMTP_USER || "",
+  smtpPass: process.env.SMTP_PASS || "",
+  smtpFrom: process.env.SMTP_FROM || process.env.SMTP_USER || "Prashnottari <no-reply@prashnottari.app>",
 };

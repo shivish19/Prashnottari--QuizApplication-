@@ -19,11 +19,14 @@ export class ApiError extends Error {
   }
 }
 
+const GEMINI_TIMEOUT_MS = 15_000;
+
 async function callGemini(payload, model = env.geminiModel) {
   return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": env.geminiApiKey },
     body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
   });
 }
 
@@ -138,13 +141,14 @@ export async function generateChatReply(message, history, { user } = {}) {
   const basePayload = {
     systemInstruction: { parts: [{ text: systemInstructionText }] },
     contents: [...buildHistory(history), { role: "user", parts: [{ text: augmentedMessage }] }],
+    generationConfig: { maxOutputTokens: 1024 },
   };
 
   let response;
   try {
     response = await callGemini(searchEnabled ? { ...basePayload, tools: [{ google_search: {} }] } : basePayload);
 
-    if (!response.ok && searchEnabled) {
+    if (!response.ok && searchEnabled && response.status !== 503) {
       console.warn(`Gemini search grounding returned ${response.status}; falling back to standard generation.`);
       searchEnabled = false;
       response = await callGemini(basePayload);
@@ -156,6 +160,9 @@ export async function generateChatReply(message, history, { user } = {}) {
     }
   } catch (err) {
     console.error("Chat failure:", err.message);
+    if (err.name === "TimeoutError" || err.name === "AbortError") {
+      throw new ApiError(504, "The AI service took too long to respond. Please try again.");
+    }
     throw new ApiError(502, "Could not reach the AI service.");
   }
 

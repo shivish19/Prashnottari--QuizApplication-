@@ -21,7 +21,11 @@ export default function App() {
     authError,
     clearAuthError,
     login,
+    confirmLogin,
     register,
+    confirmRegister,
+    forgotPassword,
+    confirmResetPassword,
     logout,
     clearSession,
   } = useAuth();
@@ -147,7 +151,11 @@ export default function App() {
             error={authError}
             onClearError={clearAuthError}
             onLogin={login}
+            onConfirmLogin={confirmLogin}
             onRegister={register}
+            onConfirmRegister={confirmRegister}
+            onForgotPassword={forgotPassword}
+            onResetPassword={confirmResetPassword}
           />
         )}
         {!checking && user && screen === "setup" && (

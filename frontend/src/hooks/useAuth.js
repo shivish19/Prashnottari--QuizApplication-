@@ -4,9 +4,13 @@ import {
   loginUser,
   logoutUser,
   registerUser,
+  requestPasswordReset,
+  resetPassword,
+  verifyLogin,
+  verifyRegistration,
 } from "../services/api.js";
 
-/** Manage authenticated user session state against the backend. */
+/** Manage authenticated user session and verification flows against the backend. */
 export function useAuth() {
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true);
@@ -35,13 +39,11 @@ export function useAuth() {
     };
   }, []);
 
-  const login = async (credentials) => {
+  const runAuthAction = async (action) => {
     setAuthBusy(true);
     setAuthError("");
     try {
-      const data = await loginUser(credentials);
-      setUser(data.user);
-      return data.user;
+      return await action();
     } catch (err) {
       setAuthError(err.message);
       throw err;
@@ -50,20 +52,27 @@ export function useAuth() {
     }
   };
 
-  const register = async (details) => {
-    setAuthBusy(true);
-    setAuthError("");
-    try {
-      const data = await registerUser(details);
+  const login = (credentials) => runAuthAction(() => loginUser(credentials));
+
+  const confirmLogin = (payload) =>
+    runAuthAction(async () => {
+      const data = await verifyLogin(payload);
       setUser(data.user);
       return data.user;
-    } catch (err) {
-      setAuthError(err.message);
-      throw err;
-    } finally {
-      setAuthBusy(false);
-    }
-  };
+    });
+
+  const register = (details) => runAuthAction(() => registerUser(details));
+
+  const confirmRegister = (payload) =>
+    runAuthAction(async () => {
+      const data = await verifyRegistration(payload);
+      setUser(data.user);
+      return data.user;
+    });
+
+  const forgotPassword = (payload) => runAuthAction(() => requestPasswordReset(payload));
+
+  const confirmResetPassword = (payload) => runAuthAction(() => resetPassword(payload));
 
   const logout = useCallback(async () => {
     setAuthBusy(true);
@@ -87,7 +96,11 @@ export function useAuth() {
     authError,
     clearAuthError: () => setAuthError(""),
     login,
+    confirmLogin,
     register,
+    confirmRegister,
+    forgotPassword,
+    confirmResetPassword,
     logout,
     clearSession,
   };

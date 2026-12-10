@@ -22,15 +22,16 @@ export default function SetupScreen({ onStart, busy, userName, history, question
   const [timed, setTimed] = useState(false);
 
   const availableCount = questionCounts?.[subject]?.[difficulty] ?? 20;
-  const totalBankCount = questionCounts
-    ? Object.values(questionCounts).reduce(
-        (sum, levels) => sum + Object.values(levels).reduce((a, b) => a + b, 0),
-        0
-      )
-    : 240;
   const presets = QUESTION_COUNT_OPTIONS.filter((n) => n <= availableCount);
   const effectiveCount = Math.min(Math.max(1, count || 1), availableCount);
   const firstName = userName?.trim()?.split(/\s+/)[0] || "Learner";
+  const activeDifficultyLabel = DIFFICULTIES.find((d) => d.id === difficulty)?.label || difficulty;
+
+  const subjectBestMap = history.reduce((acc, item) => {
+    const pct = item.total ? Math.round((item.score / item.total) * 100) : 0;
+    acc[item.subject] = Math.max(acc[item.subject] ?? -1, pct);
+    return acc;
+  }, {});
 
   const selectPreset = (n) => {
     setCount(n);
@@ -64,7 +65,7 @@ export default function SetupScreen({ onStart, busy, userName, history, question
               <span className="pill border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/70 dark:text-indigo-300">
                 ✨ Practice Dashboard
               </span>
-              <span className="pill">{totalBankCount} Shuffled Questions</span>
+              <span className="pill">3 Difficulty Tiers</span>
             </div>
             <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
               Ready to test yourself, {firstName}?
@@ -115,9 +116,8 @@ export default function SetupScreen({ onStart, busy, userName, history, question
             <div className="grid gap-3 sm:grid-cols-2">
               {SUBJECTS.map((s) => {
                 const active = subject === s.id;
-                const subjectTotal = questionCounts?.[s.id]
-                  ? Object.values(questionCounts[s.id]).reduce((a, b) => a + b, 0)
-                  : 60;
+                const subjectBest = subjectBestMap[s.id];
+                const hasAttempts = typeof subjectBest === "number" && subjectBest >= 0;
 
                 return (
                   <button
@@ -136,8 +136,14 @@ export default function SetupScreen({ onStart, busy, userName, history, question
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate font-bold">{s.name}</span>
-                        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                          {subjectTotal} Qs
+                        <span
+                          className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
+                            hasAttempts
+                              ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
+                              : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                          }`}
+                        >
+                          {hasAttempts ? `Best ${subjectBest}%` : "3 levels"}
                         </span>
                       </div>
                       <span className="mt-0.5 block truncate text-xs text-slate-500 dark:text-slate-400">
@@ -156,9 +162,8 @@ export default function SetupScreen({ onStart, busy, userName, history, question
               <h2 className="text-base font-extrabold tracking-tight">2. Difficulty</h2>
               <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">Pick the depth of questions</p>
               <div className="grid gap-3 sm:grid-cols-3">
-                {DIFFICULTIES.map((d) => {
+                {DIFFICULTIES.map((d, idx) => {
                   const active = difficulty === d.id;
-                  const levelCount = questionCounts?.[subject]?.[d.id] ?? 20;
                   return (
                     <button
                       key={d.id}
@@ -173,7 +178,7 @@ export default function SetupScreen({ onStart, busy, userName, history, question
                       <div className="flex items-center justify-between">
                         <span className="font-bold">{d.label}</span>
                         <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                          {levelCount} Qs
+                          Tier {idx + 1}
                         </span>
                       </div>
                       <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{d.desc}</span>
@@ -187,10 +192,10 @@ export default function SetupScreen({ onStart, busy, userName, history, question
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base font-extrabold tracking-tight">3. Number of Questions</h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Shuffled randomly from the question pool</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Shuffled randomly for each attempt</p>
                 </div>
                 <span className="pill">
-                  {availableCount} available in {subject} · {difficulty}
+                  {subject} · {activeDifficultyLabel}
                 </span>
               </div>
 
@@ -210,14 +215,14 @@ export default function SetupScreen({ onStart, busy, userName, history, question
                     >
                       <span className="block text-xl font-extrabold">{n}</span>
                       <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                        {n === availableCount ? "All" : "Questions"}
+                        Questions
                       </span>
                     </button>
                   );
                 })}
                 <label className="col-span-2 flex flex-col justify-center rounded-2xl border border-slate-200/80 bg-slate-50/70 p-2.5 text-center dark:border-slate-800 dark:bg-slate-800/40 sm:col-span-1">
                   <span className="mb-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    Custom (1–{availableCount})
+                    Custom
                   </span>
                   <input
                     type="number"

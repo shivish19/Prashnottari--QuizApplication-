@@ -29,7 +29,11 @@ const post = (path, body) =>
 
 export const getCurrentUser = () => request("/api/auth/me");
 export const registerUser = (payload) => post("/api/auth/register", payload);
+export const verifyRegistration = (payload) => post("/api/auth/register/verify", payload);
 export const loginUser = (payload) => post("/api/auth/login", payload);
+export const verifyLogin = (payload) => post("/api/auth/login/verify", payload);
+export const requestPasswordReset = (payload) => post("/api/auth/forgot-password", payload);
+export const resetPassword = (payload) => post("/api/auth/reset-password", payload);
 export const logoutUser = () => request("/api/auth/logout", { method: "POST" });
 
 export const getQuizMetadata = () => request("/api/subjects");

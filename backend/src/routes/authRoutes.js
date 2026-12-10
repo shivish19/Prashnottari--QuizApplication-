@@ -1,5 +1,14 @@
 import { Router } from "express";
-import { login, logout, me, register } from "../controllers/authController.js";
+import {
+  forgotPassword,
+  login,
+  logout,
+  me,
+  register,
+  resetPassword,
+  verifyLogin,
+  verifyRegister,
+} from "../controllers/authController.js";
 import { requireAuth } from "../middleware/authMiddleware.js";
 import { createRateLimiter } from "../middleware/rateLimiter.js";
 
@@ -11,7 +20,11 @@ const authLimiter = createRateLimiter({
 });
 
 router.post("/auth/register", authLimiter, register);
+router.post("/auth/register/verify", authLimiter, verifyRegister);
 router.post("/auth/login", authLimiter, login);
+router.post("/auth/login/verify", authLimiter, verifyLogin);
+router.post("/auth/forgot-password", authLimiter, forgotPassword);
+router.post("/auth/reset-password", authLimiter, resetPassword);
 router.post("/auth/logout", logout);
 router.get("/auth/me", requireAuth, me);
 
